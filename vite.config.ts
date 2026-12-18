@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import dyadComponentTagger from "@dyad-sh/react-vite-component-tagger";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { createFaviconPng } from "./src/favicon-png";
 import vercel from "./vercel.json";
 
@@ -12,7 +12,8 @@ function productionPreviewRouting(): Plugin {
   return {
     name: "production-preview-routing",
     configurePreviewServer(server) {
-      const notFound = readFileSync(path.resolve(server.config.root, server.config.build.outDir, "404.html"));
+      const outDir = path.resolve(server.config.root, server.config.build.outDir);
+      const notFound = readFileSync(path.join(outDir, "404.html"));
       const rewrites = vercel.rewrites.map(({ source, destination }) => ({
         pattern: new RegExp(`^${source.replace(":gameId", "")}$`), destination,
       }));
@@ -27,7 +28,18 @@ function productionPreviewRouting(): Plugin {
           return;
         }
         const rewrite = rewrites.find(({ pattern }) => pattern.test(clean));
-        if (rewrite) req.url = `${rewrite.destination}.html`;
+        const htmlPath = clean === "/" ? "/index.html" : `${rewrite?.destination ?? clean}.html`;
+        let segments: string[];
+        try {
+          segments = htmlPath.slice(1).split("/").map(decodeURIComponent);
+        } catch {
+          return next();
+        }
+        if (segments.some(segment => /[\\/\0]/.test(segment) || segment === "." || segment === "..")) return next();
+        // Match Vercel's cleanUrls before Vite's static middleware checks the filesystem.
+        if (statSync(path.join(outDir, ...segments), { throwIfNoEntry: false })?.isFile()) {
+          req.url = htmlPath + (query ? `?${query}` : "");
+        }
         next();
       });
       return () => server.middlewares.use((_req, res) => {

@@ -140,7 +140,8 @@ test("initial HTTP HTML, published article bodies, metadata, sitemap and 404s", 
 test("read an article and open a FAQ answer on mobile without JavaScript", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 375, height: 812 } });
   const page = await context.newPage();
-  await page.goto("/blog");
+  const response = await page.goto("/blog", { waitUntil: "domcontentloaded" });
+  expect(response?.status(), "GET /blog").toBe(200);
   const post = blogPosts.find(post => post.slug === "aj-brown-patriots-trade")!;
   await page.getByRole("heading", { name: post.title }).click();
   await expect(page.locator("article h1")).toHaveText(post.title);
@@ -163,12 +164,19 @@ test("hydrate an article without replacing its content and retain live game inte
   let release!: () => void;
   const hold = new Promise<void>(resolve => { release = resolve; });
   await page.route("**/assets/*.js", async route => { await hold; await route.continue(); });
-  await page.goto("/blog/the-science-of-nba-halftime", { waitUntil: "commit" });
-  const heading = await page.locator("article h1").elementHandle();
-  release();
+  const heading = await (async () => {
+    try {
+      const response = await page.goto("/blog/the-science-of-nba-halftime", { waitUntil: "commit" });
+      expect(response?.status(), "GET /blog/the-science-of-nba-halftime").toBe(200);
+      return await page.locator("article h1").elementHandle({ timeout: 5000 });
+    } finally {
+      release();
+    }
+  })();
+  await page.waitForLoadState("domcontentloaded");
   await page.getByRole("button", { name: "Share Article" }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("/blog/the-science-of-nba-halftime");
-  expect(await heading!.evaluate(el => el.isConnected && el === document.querySelector("article h1"))).toBe(true);
+  expect(await heading.evaluate(el => el.isConnected && el === document.querySelector("article h1"))).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await page.getByRole("link", { name: "Back to Blog" }).click();
   await expect(page.locator("h1")).toHaveText("The Journal");
