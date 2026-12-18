@@ -1,5 +1,6 @@
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+import { QueryClient } from "@tanstack/react-query";
 import App from "./App.tsx";
 import "./globals.css";
 
@@ -15,7 +16,8 @@ if ('serviceWorker' in navigator) {
 }
 
 const root = document.getElementById("root")!;
-const app = <BrowserRouter><App /></BrowserRouter>;
+const queryClient = new QueryClient();
+const app = <BrowserRouter><App queryClient={queryClient} /></BrowserRouter>;
 const kind = root.dataset.prerendered;
 if (kind === "page" || (kind === "game" && /^\/(nfl|nba)\/\d+\/?$/.test(window.location.pathname))) {
   hydrateRoot(root, app);

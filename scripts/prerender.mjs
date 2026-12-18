@@ -7,10 +7,14 @@ const dist = "dist";
 const template = readFileSync(join(dist, "index.html"), "utf8");
 const root = '<div id="root"></div>';
 if (!template.includes(root)) throw new Error("Missing prerender root in Vite output");
+if (!template.includes("</head>")) throw new Error("Missing prerender head in Vite output");
 if (new Set(publishedRoutes.map(route => route.path)).size !== publishedRoutes.length) throw new Error("Duplicate published route");
 
 function writePage(location, output, kind = "page") {
   const { head, body } = render(location);
+  if (kind === "page" && !head.includes(`href="https://thehalftimer.com${location}"`)) {
+    throw new Error(`Missing canonical for ${location}`);
+  }
   let html = template.replace("</head>", () => `  ${head}\n  </head>`)
     .replace(root, () => `<div id="root" data-prerendered="${kind}">${body}</div>`);
   if (kind === "error") html = html.replace(/<script\b[^>]*type="module"[^>]*><\/script>/g, "");
@@ -35,4 +39,9 @@ const entries = publishedRoutes.map(({ path, lastModified }) =>
   `  <url><loc>${xml(`https://thehalftimer.com${path}`)}</loc>${lastModified ? `<lastmod>${lastModified}</lastmod>` : ""}</url>`,
 );
 writeFileSync(join(dist, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`);
-console.log(`Prerendered ${publishedRoutes.length} indexable pages, 2 live shells, and a 404 page.`);
+
+// This one-shot CLI has finished all validation and synchronous writes. Flush its final log before exiting.
+process.stdout.write(`Prerendered ${publishedRoutes.length} indexable pages, 2 live shells, and a 404 page.\n`, error => {
+  if (error) throw error;
+  process.exit(0);
+});

@@ -1,6 +1,6 @@
-import { type ComponentProps, useState } from "react";
+import type { ComponentProps } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HelmetProvider } from "react-helmet-async";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
@@ -31,11 +31,10 @@ export const staticPages = [
   { path: "/terms", element: <TermsOfService />, title: "Terms of Service", description: "Read the terms for using The Halftimer’s live sports information and halftime tracking tools.", lastModified: "2026-04-06" },
 ];
 
-const App = ({ helmetContext }: {
+const App = ({ helmetContext, queryClient }: {
   helmetContext?: ComponentProps<typeof HelmetProvider>["context"];
+  queryClient: QueryClient;
 }) => {
-  const [queryClient] = useState(() => new QueryClient());
-
   return (
     <QueryClientProvider client={queryClient}>
       <HelmetProvider context={helmetContext}>

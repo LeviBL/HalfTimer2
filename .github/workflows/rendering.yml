@@ -11,6 +11,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Build production output (120-second deadline)
+        run: time timeout --kill-after=5s 120s npm run build
       - run: npm install --no-save @playwright/test@1.58.2
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
+        env:
+          PRERENDER_PREBUILT: "1"
