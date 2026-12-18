@@ -4,26 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="business-profile-verification" content="PHVCtLPxCWklRU-Pk2GOx2IOFAvCyKivvjwdV1NPfos">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>HalfTimer | Live NFL & NBA Halftime Countdown</title>
-    <meta name="description" content="Live NFL and NBA halftime countdown to track every game and optimize your viewing. Skip the ads and never miss the second half." />
-    <link rel="canonical" href="https://thehalftimer.com/" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-transparent.png" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#000000" />
     <link rel="apple-touch-icon" href="/favicon-transparent.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    
-    <script>
-      // Dynamically set canonical URL to prevent "Split Identity" issues on sub-pages
-      (function() {
-        const canonicalElement = document.querySelector("link[rel='canonical']");
-        const currentPath = window.location.pathname === '/' ? '' : window.location.pathname;
-        if (canonicalElement) {
-          canonicalElement.setAttribute('href', 'https://thehalftimer.com' + currentPath);
-        }
-      })();
-    </script>
 
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-EN4DXLX1DY"></script>
@@ -37,26 +23,8 @@
     <!-- Google AdSense -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4912492512734266" crossorigin="anonymous"></script>
   </head>
-
   <body>
     <div id="root"></div>
-
-    <!-- This section will be populated during build with blog content for SEO -->
-    <div id="seo-content-placeholder" style="position: absolute; visibility: hidden; pointer-events: none; height: 0; overflow: hidden;"></div>
-
-    <footer id="seo-footer" style="position: absolute; visibility: hidden; pointer-events: none; height: 0; overflow: hidden;">
-        <p>The Halftimer provides live NBA, NFL, and NCAA halftime countdowns and sports utility tools.</p>
-        <nav>
-          <a href="/">Home</a>
-          <a href="/about">About</a>
-          <a href="/faq">FAQ</a>
-          <a href="/blog">Blog</a>
-          <a href="/privacy">Privacy Policy</a>
-          <a href="/terms">Terms</a>
-          <a href="/contact">Contact</a>
-        </nav>
-    </footer>
-
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -17,11 +18,15 @@ function scoreboardDate(date: string) {
   return ["year", "month", "day"].map(type => parts.find(part => part.type === type)?.value).join("");
 }
 
+const subscribeToStartup = () => () => {};
+
 const GamePage = ({ sport }: { sport: Sport }) => {
   const { gameId = "" } = useParams();
   const location = useLocation();
   const homePath = sport === "nba" ? "/nba" : "/";
-  const state = location.state as { game?: Game; halftimeStartTime?: number; lastUpdated?: string | null } | null;
+  // A reload can retain browser history state that was not present at build time.
+  const hydrated = useSyncExternalStore(subscribeToStartup, () => true, () => false);
+  const state = hydrated ? location.state as { game?: Game; halftimeStartTime?: number; lastUpdated?: string | null } | null : null;
   const seed = state?.game?.id === gameId ? state.game : undefined;
   const validId = /^\d+$/.test(gameId);
   const summary = useGameSummary(sport, gameId);
@@ -64,8 +69,9 @@ const GamePage = ({ sport }: { sport: Sport }) => {
   return (
     <div className="flex min-h-screen flex-col bg-gray-50 text-gray-900">
       <SEO title={`${matchupName} · ${sport.toUpperCase()} Live Score & Halftime Timer`}
-        description={`Follow ${matchupName} on HalfTimer with live scores and the synchronized halftime countdown.`}
-        canonicalUrl={`https://thehalftimer.com${gamePath(sport, gameId)}`} />
+        description={game ? `Follow ${matchupName} on HalfTimer with live scores and the synchronized halftime countdown.` : `Follow ${sport.toUpperCase()} matchups on HalfTimer with live scores and a synchronized halftime countdown.`}
+        canonicalUrl={game ? `https://thehalftimer.com${gamePath(sport, gameId)}` : undefined}
+        noIndex={!game} />
       <nav className="flex w-full items-center justify-between px-4 py-3 sm:px-6" aria-label="Game navigation">
         <Button asChild variant="ghost" className="-ml-2 gap-2 font-bold">
           <Link to={homePath}><ArrowLeft className="h-5 w-5" /> Home</Link>
@@ -73,7 +79,7 @@ const GamePage = ({ sport }: { sport: Sport }) => {
         <Link to={homePath} className="text-lg font-extrabold tracking-tight">HalfTimer</Link>
       </nav>
       <main className="mx-auto w-full max-w-3xl flex-1 px-3 pb-8 pt-1 sm:px-6 sm:pt-4">
-        <h1 className="sr-only">{matchupName}</h1>
+        <h1 className={displayGame ? "sr-only" : "mb-2 text-center text-2xl font-bold"}>{displayGame ? matchupName : `${sport.toUpperCase()} Game & Halftime Timer`}</h1>
         {!validId || (!displayGame && summary.isError) ? (
           <div className="rounded-xl border bg-white p-8 text-center">
             <h2 className="mb-2 text-2xl font-bold">Game unavailable</h2>
@@ -81,7 +87,10 @@ const GamePage = ({ sport }: { sport: Sport }) => {
             {validId && <Button variant="outline" onClick={() => summary.refetch()}>Try again</Button>}
           </div>
         ) : !displayGame ? (
-          <div className="flex justify-center gap-2 py-20" role="status"><Loader2 className="h-5 w-5 animate-spin" /> Loading matchup...</div>
+          <div className="py-10 text-center text-gray-600" role="status">
+            <p>Follow live scores and see how much time is left at halftime.</p>
+            <p className="mt-3 flex justify-center gap-2"><Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" /> Live matchup data loads in the browser.</p>
+          </div>
         ) : (
           <>
             <GameCard key={`${sport}-${gameId}`} game={displayGame} sport={sport} detailed

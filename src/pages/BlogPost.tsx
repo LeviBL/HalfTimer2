@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useParams, Link, Navigate } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import MobileNavMenu from "@/components/MobileNavMenu";
 import Footer from "@/components/Footer";
 import { blogPosts } from "@/data/blogPosts";
@@ -11,14 +11,13 @@ import { toast } from "sonner";
 import BlogPostCard from "@/components/BlogPostCard";
 import ReactMarkdown from "react-markdown";
 import SEO from "@/components/SEO";
+import NotFound from "./NotFound";
 
 const BlogPost: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const post = blogPosts.find((p) => p.slug === slug);
 
-  if (!post) {
-    return <Navigate to="/blog" replace />;
-  }
+  if (!post) return <NotFound />;
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -45,18 +44,16 @@ const BlogPost: React.FC = () => {
         title={post.title}
         description={metaDescription}
         canonicalUrl={canonicalUrl}
-        articleContent={post.content}
         type="article"
       />
       
       <MobileNavMenu />
       
+      <main className="w-full">
       <div className="max-w-3xl w-full mx-auto mb-4 flex justify-start">
-        <Link to="/blog">
-          <Button variant="ghost" className="flex items-center gap-2 text-gray-600 hover:text-blue-600 transition-colors">
-            <ArrowLeft className="h-4 w-4" /> Back to Blog
-          </Button>
-        </Link>
+        <Button asChild variant="ghost" className="flex items-center gap-2 text-gray-600 hover:text-blue-600 transition-colors">
+          <Link to="/blog"><ArrowLeft className="h-4 w-4" /> Back to Blog</Link>
+        </Button>
       </div>
 
       <article className="max-w-3xl w-full mx-auto bg-white rounded-2xl shadow-xl overflow-hidden mb-12">
@@ -77,8 +74,8 @@ const BlogPost: React.FC = () => {
                 <span className="flex items-center gap-2">
                   <Calendar className="h-4 w-4" /> {post.date}
                 </span>
-                <Link 
-                  to={`/blog/author/${post.author}`}
+                <Link
+                  to={`/blog/author/${encodeURIComponent(post.author)}`}
                   className="flex items-center gap-2 hover:text-blue-300 transition-colors"
                 >
                   <User className="h-4 w-4" /> {post.author}
@@ -104,11 +101,9 @@ const BlogPost: React.FC = () => {
                 <Share2 className="h-4 w-4" /> Share Article
               </Button>
             </div>
-            <Link to="/blog">
-              <Button variant="ghost" size="sm">
-                More Articles
-              </Button>
-            </Link>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/blog">More Articles</Link>
+            </Button>
           </div>
         </div>
       </article>
@@ -125,6 +120,7 @@ const BlogPost: React.FC = () => {
           ))}
         </div>
       </div>
+      </main>
 
       <Footer />
     </div>

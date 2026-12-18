@@ -259,7 +259,7 @@ const HalfTimer: React.FC<HalfTimerProps> = ({ defaultSport = 'nfl' }) => {
         <MobileNavMenu />
         <h1 className="text-5xl font-extrabold text-gray-900 mb-2 text-center drop-shadow-md">HalfTimer</h1>
         <p className="text-lg text-gray-700 text-center mb-6">
-          Track live scores and see exactly how much halftime is left so you can skip ads.
+          Track live {activeSport.toUpperCase()} scores and see exactly how much halftime is left so you can skip ads.
         </p>
 
         <div className="w-full max-w-[400px] mb-8 px-2">
@@ -292,7 +292,8 @@ const HalfTimer: React.FC<HalfTimerProps> = ({ defaultSport = 'nfl' }) => {
           <div className="flex flex-row gap-8 justify-center">
             <div className="w-full min-w-0 max-w-[720px]">
             {loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 justify-items-center gap-2 w-full max-w-[720px] mx-auto">
+              <div role="status" className="grid grid-cols-1 md:grid-cols-2 justify-items-center gap-2 w-full max-w-[720px] mx-auto">
+                <p className="col-span-full pb-2 text-center text-sm text-gray-600">Live scores and halftime timers load in the browser.</p>
                 {[...Array(6)].map((_, i) => (
                   <Card key={i} className="w-full max-w-[340px] bg-gradient-to-br from-gray-200 to-gray-300 text-gray-800 shadow-lg rounded-xl overflow-hidden mx-auto">
                     <CardContent className="p-6 flex flex-col justify-between h-[250px]">

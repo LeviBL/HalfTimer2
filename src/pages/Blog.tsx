@@ -17,7 +17,7 @@ const Blog: React.FC = () => {
     <div className="min-h-screen flex flex-col items-center bg-[#fcfcfc] text-gray-900 relative">
       <MobileNavMenu />
       
-      <div className="w-full max-w-6xl mx-auto px-4 pt-24 pb-12">
+      <main className="w-full max-w-6xl mx-auto px-4 pt-24 pb-12">
         <header className="mb-16 text-center md:text-left">
           <div className="flex flex-col md:flex-row items-center md:items-end gap-4 mb-6">
             <Logo size={56} className="mb-2 md:mb-0" />
@@ -41,7 +41,7 @@ const Blog: React.FC = () => {
             <BlogPostCard key={post.slug} post={post} />
           ))}
         </div>
-      </div>
+      </main>
       
       <Footer />
     </div>

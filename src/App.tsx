@@ -1,10 +1,11 @@
-import React, { useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { type ComponentProps, useState } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HelmetProvider } from "react-helmet-async";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
+import SEO from "@/components/SEO";
 import HalfTimer from "./pages/HalfTimer";
 import NotFound from "./pages/NotFound";
 import About from "./pages/About";
@@ -19,46 +20,45 @@ import ScrollToTop from "./components/ScrollToTop";
 import { HalftimeTimersProvider } from "./hooks/use-halftime-timers";
 import GamePage from "./pages/GamePage";
 
-const queryClient = new QueryClient();
+export const staticPages = [
+  { path: "/", element: <HalfTimer defaultSport="nfl" /> },
+  { path: "/nba", element: <HalfTimer defaultSport="nba" /> },
+  { path: "/blog", element: <Blog />, title: "The Journal", description: "Explore The Halftimer’s articles on sports timing, analytics, the NFL, the NBA, and the fan experience." },
+  { path: "/about", element: <About />, title: "About The Halftimer", description: "Learn why The Halftimer was built and how it helps sports fans keep track of halftime and get back to the game." },
+  { path: "/faq", element: <FAQ />, title: "Frequently Asked Questions", description: "Find answers about how The Halftimer works, supported sports, timer accuracy, and using the app on mobile." },
+  { path: "/contact", element: <Contact />, title: "Contact Us", description: "Get in touch with The Halftimer to ask a question, report an issue, or share feedback and suggestions." },
+  { path: "/privacy", element: <PrivacyPolicy />, title: "Privacy Policy", description: "Read how The Halftimer handles information, cookies, analytics, and third-party services.", lastModified: "2026-04-25" },
+  { path: "/terms", element: <TermsOfService />, title: "Terms of Service", description: "Read the terms for using The Halftimer’s live sports information and halftime tracking tools.", lastModified: "2026-04-06" },
+];
 
-const App = () => {
-  useEffect(() => {
-    // Remove static SEO elements once React has taken over
-    const seoFooter = document.getElementById("seo-footer");
-    if (seoFooter) seoFooter.remove();
-
-    const seoPlaceholder = document.getElementById("seo-content-placeholder");
-    if (seoPlaceholder) seoPlaceholder.remove();
-  }, []);
+const App = ({ helmetContext }: {
+  helmetContext?: ComponentProps<typeof HelmetProvider>["context"];
+}) => {
+  const [queryClient] = useState(() => new QueryClient());
 
   return (
     <QueryClientProvider client={queryClient}>
-      <HelmetProvider>
+      <HelmetProvider context={helmetContext}>
         <TooltipProvider>
           <HalftimeTimersProvider>
             <Toaster />
             <Sonner />
-            <BrowserRouter>
-              <ScrollToTop />
-              <Routes>
-                <Route path="/" element={<HalfTimer defaultSport="nfl" />} />
-                <Route path="/home" element={<Navigate to="/" replace />} />
-                <Route path="/nba" element={<HalfTimer defaultSport="nba" />} />
-                <Route path="/nfl" element={<HalfTimer defaultSport="nfl" />} />
-                <Route path="/nfl/:gameId" element={<GamePage sport="nfl" />} />
-                <Route path="/nba/:gameId" element={<GamePage sport="nba" />} />
-                <Route path="/about" element={<About />} />
-                <Route path="/faq" element={<FAQ />} />
-                <Route path="/blog" element={<Blog />} />
-                <Route path="/blog/:slug" element={<BlogPost />} />
-                <Route path="/blog/author/:authorName" element={<AuthorPosts />} />
-                <Route path="/privacy" element={<PrivacyPolicy />} />
-                <Route path="/terms" element={<TermsOfService />} />
-                <Route path="/contact" element={<Contact />} />
-                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </BrowserRouter>
+            <ScrollToTop />
+            <Routes>
+              {staticPages.map(({ path, element, title, description }) => (
+                <Route key={path} path={path} element={title ? <>
+                  <SEO title={title} description={description} canonicalUrl={`https://thehalftimer.com${path}`} />
+                  {element}
+                </> : element} />
+              ))}
+              <Route path="/home" element={<Navigate to="/" replace />} />
+              <Route path="/nfl" element={<Navigate to="/" replace />} />
+              <Route path="/nfl/:gameId" element={<GamePage sport="nfl" />} />
+              <Route path="/nba/:gameId" element={<GamePage sport="nba" />} />
+              <Route path="/blog/:slug" element={<BlogPost />} />
+              <Route path="/blog/author/:authorName" element={<AuthorPosts />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
           </HalftimeTimersProvider>
         </TooltipProvider>
       </HelmetProvider>

@@ -1,7 +1,6 @@
-const CACHE_NAME = 'halftimer-cache-v2';
+const CACHE_NAME = 'halftimer-cache-v3';
 const urlsToCache = [
   '/',
-  '/index.html',
   '/favicon.svg',
   '/manifest.json'
 ];

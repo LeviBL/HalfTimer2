@@ -1,4 +1,5 @@
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
 import App from "./App.tsx";
 import "./globals.css";
 
@@ -13,4 +14,11 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+const root = document.getElementById("root")!;
+const app = <BrowserRouter><App /></BrowserRouter>;
+const kind = root.dataset.prerendered;
+if (kind === "page" || (kind === "game" && /^\/(nfl|nba)\/\d+\/?$/.test(window.location.pathname))) {
+  hydrateRoot(root, app);
+} else {
+  createRoot(root).render(app);
+}

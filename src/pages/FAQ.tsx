@@ -3,12 +3,7 @@
 import React from "react";
 import MobileNavMenu from "@/components/MobileNavMenu";
 import Footer from "@/components/Footer";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { ChevronDown } from "lucide-react";
 
 const FAQ: React.FC = () => {
   const faqData = [
@@ -92,19 +87,20 @@ const FAQ: React.FC = () => {
         <div className="flex items-center justify-center gap-4 mb-8">
           <h1 className="text-4xl font-extrabold text-gray-900 text-center">FAQ</h1>
         </div>
-        
-        <Accordion type="single" collapsible className="w-full space-y-2">
-          {faqData.map((item, index) => (
-            <AccordionItem key={index} value={`item-${index}`} className="border rounded-lg px-4 bg-gray-50/50">
-              <AccordionTrigger className="text-left font-semibold hover:no-underline py-4">
+
+        <div className="w-full space-y-2">
+          {faqData.map((item) => (
+            <details key={item.question} name="halftimer-faq" className="group border rounded-lg px-4 bg-gray-50/50">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md py-4 text-left font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 [&::-webkit-details-marker]:hidden">
                 {item.question}
-              </AccordionTrigger>
-              <AccordionContent className="text-gray-600 leading-relaxed pb-4">
+                <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-180" />
+              </summary>
+              <div className="text-sm text-gray-600 leading-relaxed pb-4">
                 {item.answer}
-              </AccordionContent>
-            </AccordionItem>
+              </div>
+            </details>
           ))}
-        </Accordion>
+        </div>
       </div>
       <Footer />
     </div>

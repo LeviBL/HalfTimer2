@@ -32,8 +32,8 @@ const BlogPostCard: React.FC<BlogPostCardProps> = ({ post }) => {
             <Calendar className="h-3 w-3" />
             {post.date}
           </span>
-          <Link 
-            to={`/blog/author/${post.author}`}
+          <Link
+            to={`/blog/author/${encodeURIComponent(post.author)}`}
             className="flex items-center gap-1 hover:text-blue-600 transition-colors relative z-10"
             onClick={(e) => e.stopPropagation()}
           >
