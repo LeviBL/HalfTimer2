@@ -160,7 +160,7 @@ test("hydrate an article without replacing its content and retain live game inte
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.route(/googletagmanager|googlesyndication/, route => route.abort());
+  await page.route(/googletagmanager/, route => route.abort());
   let release!: () => void;
   const hold = new Promise<void>(resolve => { release = resolve; });
   await page.route("**/assets/*.js", async route => { await hold; await route.continue(); });
