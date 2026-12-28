@@ -8,9 +8,8 @@ import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useGameSummary } from "@/hooks/use-game-summary";
-import { fetchScoreboard, SCORE_REFRESH_INTERVAL, useScoreboardUnavailable } from "@/hooks/use-scoreboard";
-import { gamePath, type Sport } from "@/utils/gameData";
-import type { Game } from "@/pages/HalfTimer";
+import { ESPN_ENDPOINTS, fetchEspnJson, gamePath, mapEspnEvent, type Sport } from "@/utils/gameData";
+import type { EventData, Game } from "@/pages/HalfTimer";
 
 function scoreboardDate(date: string) {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -28,35 +27,27 @@ const GamePage = ({ sport, prerenderedMatchup }: { sport: Sport; prerenderedMatc
   const publishedName = prerenderedMatchup?.path === location.pathname ? prerenderedMatchup.name : undefined;
   // A reload can retain browser history state that was not present at build time.
   const hydrated = useSyncExternalStore(subscribeToStartup, () => true, () => false);
-  const state = hydrated ? location.state as { game?: Game; halftimeStartTime?: number; scoreUpdatedAt?: number } | null : null;
+  const state = hydrated ? location.state as { game?: Game; halftimeStartTime?: number; lastUpdated?: string | null } | null : null;
   const seed = state?.game?.id === gameId ? state.game : undefined;
   const validId = /^\d+$/.test(gameId);
   const summary = useGameSummary(sport, gameId);
-  const seedUpdatedAt = seed ? state?.scoreUpdatedAt ?? 0 : 0;
-  const preferSeed = seed && (!summary.data || seedUpdatedAt > summary.dataUpdatedAt);
-  const initialGame = preferSeed ? seed : summary.data?.game;
-  const initialUpdatedAt = preferSeed ? seedUpdatedAt : summary.dataUpdatedAt;
+  const initialGame = summary.data?.game || seed;
   const date = initialGame ? scoreboardDate(initialGame.date) : undefined;
   const scoreboard = useQuery({
-    queryKey: ["matchup-scoreboard", sport, gameId, date],
-    queryFn: async ({ signal }) => {
-      const game = (await fetchScoreboard(sport, signal, date)).find(entry => entry.id === gameId);
-      if (!game) throw new Error("Game missing from ESPN scoreboard");
-      return game;
-    },
+    queryKey: ["matchup-scoreboard", sport, date],
+    queryFn: ({ signal }) => fetchEspnJson<{ events: EventData[] }>(`${ESPN_ENDPOINTS[sport]}/scoreboard?dates=${date}&limit=1000`, signal),
     enabled: validId && !!date,
-    refetchInterval: SCORE_REFRESH_INTERVAL,
-    refetchIntervalInBackground: true,
-    staleTime: SCORE_REFRESH_INTERVAL,
-    retry: false,
+    refetchInterval: 20 * 1000,
+    staleTime: 20 * 1000,
+    retry: 1,
   });
-  const preferScoreboard = !!scoreboard.data && scoreboard.dataUpdatedAt >= initialUpdatedAt;
-  const game = preferScoreboard ? scoreboard.data : initialGame;
+  const event = scoreboard.data?.events?.find(event => event.id === gameId);
+  const game = event ? mapEspnEvent(event) : initialGame;
   const timers = useQuery({
     queryKey: ["matchup-halftime-timestamps", sport],
-    queryFn: async ({ signal }) => {
+    queryFn: async () => {
       const { data, error } = await supabase.from("halftime_timers")
-        .select("game_id, start_time").eq("sport", sport).abortSignal(signal);
+        .select("game_id, start_time").eq("sport", sport);
       if (error) throw error;
       return data.reduce((acc: Record<string, number>, timer: { game_id: string; start_time: string }) => {
         acc[timer.game_id] = new Date(timer.start_time).getTime();
@@ -69,15 +60,13 @@ const GamePage = ({ sport, prerenderedMatchup }: { sport: Sport; prerenderedMatc
     placeholderData: seed && state?.halftimeStartTime ? { [gameId]: state.halftimeStartTime } : undefined,
   });
 
-  const updatedAt = preferScoreboard ? scoreboard.dataUpdatedAt : initialUpdatedAt;
-  const lastUpdated = updatedAt ? new Date(updatedAt).toLocaleTimeString() : undefined;
-  const refreshFailed = scoreboard.isError || (!scoreboard.data && scoreboard.errorUpdatedAt > 0) || (!date && summary.errorUpdatedAt > 0);
-  const unavailable = useScoreboardUnavailable(refreshFailed, updatedAt);
+  const updatedAt = event ? scoreboard.dataUpdatedAt : summary.dataUpdatedAt;
+  const lastUpdated = updatedAt ? new Date(updatedAt).toLocaleTimeString() : seed ? state?.lastUpdated : undefined;
   const matchupName = game ? `${game.competitors.away.displayName} vs ${game.competitors.home.displayName}` : publishedName;
   const seoName = publishedName || matchupName;
   // A failed or missing scoreboard response must not leave a stale possession icon.
-  const displayGame = game && (!preferScoreboard || refreshFailed) ? { ...game, possessionId: undefined } : game;
-  const retryQuery = date ? scoreboard : summary;
+  const displayGame = game && !event ? { ...game, possessionId: undefined } :
+    game && scoreboard.isError ? { ...game, possessionId: undefined } : game;
 
   return (
     <div className="flex min-h-screen flex-col bg-gray-50 text-gray-900">
@@ -93,12 +82,11 @@ const GamePage = ({ sport, prerenderedMatchup }: { sport: Sport; prerenderedMatc
       </nav>
       <main className="mx-auto w-full max-w-3xl flex-1 px-3 pb-8 pt-1 sm:px-6 sm:pt-4">
         <h1 className={displayGame ? "sr-only" : "mb-2 text-center text-2xl font-bold"}>{displayGame ? matchupName : `${publishedName || `${sport.toUpperCase()} Game`} & Halftime Timer`}</h1>
-        {!validId || unavailable ? (
+        {!validId || (!displayGame && summary.isError) ? (
           <div className="rounded-xl border bg-white p-8 text-center">
             <h2 className="mb-2 text-2xl font-bold">Game unavailable</h2>
-            <p className="mb-4 text-gray-600">We couldn't load this matchup from ESPN.{validId && " Retrying automatically."}</p>
-            {validId && <Button variant="outline" disabled={retryQuery.isFetching}
-              onClick={() => void retryQuery.refetch({ cancelRefetch: false })}>Try again</Button>}
+            <p className="mb-4 text-gray-600">We couldn't load this matchup from ESPN.</p>
+            {validId && <Button variant="outline" onClick={() => summary.refetch()}>Try again</Button>}
           </div>
         ) : !displayGame ? (
           <div className="py-10 text-center text-gray-600" role="status">
@@ -106,11 +94,17 @@ const GamePage = ({ sport, prerenderedMatchup }: { sport: Sport; prerenderedMatc
             <p className="mt-3 flex justify-center gap-2"><Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" /> Live matchup data loads in the browser.</p>
           </div>
         ) : (
-          <GameCard key={`${sport}-${gameId}`} game={displayGame} sport={sport} detailed
-            halftimeStartTime={timers.data?.[gameId]} />
+          <>
+            <GameCard key={`${sport}-${gameId}`} game={displayGame} sport={sport} detailed
+              halftimeStartTime={timers.data?.[gameId]} />
+            <p className="mt-4 text-center text-xs text-gray-500">
+              Last updated: {lastUpdated || "—"}
+            </p>
+            {scoreboard.isError && <p className="mt-1 text-center text-xs text-gray-500">
+              Score updates temporarily unavailable. Retrying automatically.
+            </p>}
+          </>
         )}
-        {lastUpdated && <p className="mt-4 text-center text-xs text-gray-500">Last updated: {lastUpdated}</p>}
-        {lastUpdated && refreshFailed && <p className="mt-1 text-center text-xs text-amber-800" role="status">Unable to update</p>}
       </main>
       <Footer />
     </div>

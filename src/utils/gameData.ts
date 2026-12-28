@@ -41,17 +41,7 @@ export function mapEspnEvent(event: EventData, index = 0): Game {
 }
 
 export async function fetchEspnJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const controller = new AbortController();
-  const cancel = () => controller.abort(signal?.reason);
-  if (signal?.aborted) cancel();
-  else signal?.addEventListener("abort", cancel, { once: true });
-  const timeout = setTimeout(() => controller.abort(new Error("ESPN request timed out")), 12_000);
-  try {
-    const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok) throw new Error(`ESPN request failed (${response.status})`);
-    return await response.json();
-  } finally {
-    clearTimeout(timeout);
-    signal?.removeEventListener("abort", cancel);
-  }
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error(`ESPN request failed (${response.status})`);
+  return response.json();
 }

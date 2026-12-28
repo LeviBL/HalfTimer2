@@ -42,11 +42,11 @@ interface GameCardProps {
   onToggleFavorite?: (gameId: string) => void;
   sport: 'nfl' | 'nba';
   halftimeStartTime: number | undefined;
-  scoreUpdatedAt?: number;
+  lastUpdated?: string | null;
   detailed?: boolean;
 }
 
-const GameCard: React.FC<GameCardProps> = ({ game, isFavorited, onToggleFavorite, sport, halftimeStartTime, scoreUpdatedAt, detailed = false }) => {
+const GameCard: React.FC<GameCardProps> = ({ game, isFavorited, onToggleFavorite, sport, halftimeStartTime, lastUpdated, detailed = false }) => {
   const [halftimeRemainingSeconds, setHalftimeRemainingSeconds] = useState<number | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -137,7 +137,7 @@ const GameCard: React.FC<GameCardProps> = ({ game, isFavorited, onToggleFavorite
     >
       {!detailed && <Link
         to={gamePath(sport, game.id)}
-        state={{ game, halftimeStartTime, scoreUpdatedAt }}
+        state={{ game, halftimeStartTime, lastUpdated }}
         className="absolute inset-0 z-10 rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-inset"
         aria-label={`Open ${game.competitors.away.displayName} vs ${game.competitors.home.displayName}`}
       />}

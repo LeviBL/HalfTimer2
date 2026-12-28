@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Game } from "@/pages/HalfTimer";
 import { ESPN_ENDPOINTS, fetchEspnJson, mapEspnEvent, type Sport } from "@/utils/gameData";
 import { explicitKickoffReceiver, getNflKickoffReceiver, type EspnSummary } from "@/utils/nflKickoff";
-import { SCORE_REFRESH_INTERVAL } from "./use-scoreboard";
 
 interface MatchupSummary {
   game: Game;
@@ -26,8 +25,6 @@ export function useGameSummary(sport: Sport, id: string) {
     staleTime: Infinity,
     gcTime: 24 * 60 * 60 * 1000,
     retry: 1,
-    refetchInterval: query => query.state.data ? false : SCORE_REFRESH_INTERVAL,
-    refetchIntervalInBackground: true,
   });
 }
 

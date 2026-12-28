@@ -1,11 +1,9 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
 import GameCard from "@/components/GameCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import MobileNavMenu from "@/components/MobileNavMenu";
 import Footer from "@/components/Footer";
@@ -16,11 +14,17 @@ import AnnouncementBar from "@/components/AnnouncementBar";
 import TimeSavedCalculator from "@/components/TimeSavedCalculator";
 import TrophySmackAdCard from '@/components/TrophySmackAdCard';
 import { supabase } from "@/integrations/supabase/client";
-import { SCORE_REFRESH_INTERVAL, scoreboardOptions, useScoreboardUnavailable } from "@/hooks/use-scoreboard";
+import { mapEspnEvent } from "@/utils/gameData";
 
 const SHOW_SPONSOR_AD = false;
+
+const API_ENDPOINTS = {
+  nfl: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
+  nba: "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
+};
+
+const REFRESH_INTERVAL = 20 * 1000;
 const FAVORITE_GAMES_STORAGE_KEY_PREFIX = "favoriteGameIds_";
-const NO_GAMES: Game[] = [];
 
 interface TeamData {
   id?: string;
@@ -105,54 +109,113 @@ interface HalfTimerProps {
   defaultSport?: 'nfl' | 'nba';
 }
 
-function readFavorites(sport: 'nfl' | 'nba'): Set<string> {
-  if (typeof window === "undefined") return new Set();
-  const stored = localStorage.getItem(`${FAVORITE_GAMES_STORAGE_KEY_PREFIX}${sport}`);
-  return stored ? new Set(JSON.parse(stored)) : new Set();
-}
-
-const HalfTimer: React.FC<HalfTimerProps> = ({ defaultSport: activeSport = 'nfl' }) => {
-  const scoreboard = useQuery({
-    ...scoreboardOptions(activeSport),
-    refetchInterval: SCORE_REFRESH_INTERVAL,
-    refetchIntervalInBackground: true,
+const HalfTimer: React.FC<HalfTimerProps> = ({ defaultSport = 'nfl' }) => {
+  const [activeSport, setActiveSport] = useState<'nfl' | 'nba'>(defaultSport);
+  const [games, setGames] = useState<Game[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+  const [halftimeStartTimes, setHalftimeStartTimes] = useState<Record<string, number>>({});
+  
+  const [favoriteGameIds, setFavoriteGameIds] = useState<Set<string>>(() => {
+    if (typeof window !== "undefined") {
+      const storedFavorites = localStorage.getItem(`${FAVORITE_GAMES_STORAGE_KEY_PREFIX}${activeSport}`);
+      return storedFavorites ? new Set(JSON.parse(storedFavorites)) : new Set();
+    }
+    return new Set();
   });
-  const games = scoreboard.data ?? NO_GAMES;
-  const refreshFailed = scoreboard.isError || (!scoreboard.data && scoreboard.errorUpdatedAt > 0);
-  const unavailable = useScoreboardUnavailable(refreshFailed, scoreboard.dataUpdatedAt);
-  const loading = !scoreboard.data && !unavailable;
-  const lastUpdated = scoreboard.dataUpdatedAt ? new Date(scoreboard.dataUpdatedAt).toLocaleTimeString() : null;
-
-  const [favorites, setFavorites] = useState(() => ({ nfl: readFavorites('nfl'), nba: readFavorites('nba') }));
-  const favoriteGameIds = favorites[activeSport];
 
   useEffect(() => {
-    localStorage.setItem(`${FAVORITE_GAMES_STORAGE_KEY_PREFIX}${activeSport}`, JSON.stringify([...favoriteGameIds]));
-  }, [activeSport, favoriteGameIds]);
+    setActiveSport(defaultSport);
+  }, [defaultSport]);
+
+  useEffect(() => {
+    setGames([]);
+    setError(null);
+    
+    if (typeof window !== "undefined") {
+      const storedFavorites = localStorage.getItem(`${FAVORITE_GAMES_STORAGE_KEY_PREFIX}${activeSport}`);
+      setFavoriteGameIds(storedFavorites ? new Set(JSON.parse(storedFavorites)) : new Set());
+    }
+    fetchGames(true);
+  }, [activeSport]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem(`${FAVORITE_GAMES_STORAGE_KEY_PREFIX}${activeSport}`, JSON.stringify(Array.from(favoriteGameIds)));
+    }
+  }, [favoriteGameIds, activeSport]);
 
   const toggleFavorite = (gameId: string) => {
-    setFavorites(previous => {
-      const next = new Set(previous[activeSport]);
-      if (next.has(gameId)) next.delete(gameId);
-      else next.add(gameId);
-      return { ...previous, [activeSport]: next };
+    setFavoriteGameIds(prevFavorites => {
+      const newFavorites = new Set(prevFavorites);
+      if (newFavorites.has(gameId)) {
+        newFavorites.delete(gameId);
+      } else {
+        newFavorites.add(gameId);
+      }
+      return newFavorites;
     });
   };
 
-  const timers = useQuery({
-    queryKey: ["matchup-halftime-timestamps", activeSport],
-    queryFn: async ({ signal }) => {
-      const { data, error } = await supabase.from('halftime_timers')
-        .select('game_id, start_time').eq('sport', activeSport).abortSignal(signal);
-      if (error) throw error;
-      return data.reduce((times: Record<string, number>, timer: { game_id: string; start_time: string }) => {
-        times[timer.game_id] = new Date(timer.start_time).getTime();
-        return times;
+  // Fetches live game data from ESPN
+  const fetchGames = async (initialLoad: boolean = false) => {
+    if (initialLoad) setLoading(true);
+    else setIsRefreshing(true);
+
+    try {
+      const response = await fetch(API_ENDPOINTS[activeSport]);
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      const data = await response.json();
+
+      const processedGames: Game[] = (data.events || []).map(mapEspnEvent);
+
+      setGames(processedGames);
+      setLastUpdated(new Date().toLocaleTimeString());
+      setError(null);
+    } catch (err) {
+      console.error(`[HalfTimer] Failed to fetch ${activeSport} game data:`, err);
+      setError(`Failed to load ${activeSport.toUpperCase()} game data.`);
+      setGames([]);
+    } finally {
+      if (initialLoad) setLoading(false);
+      else setIsRefreshing(false);
+    }
+  };
+
+  // Fetches the universal halftime start times from our database
+  useEffect(() => {
+    const fetchHalftimeData = async () => {
+      const { data, error } = await supabase
+        .from('halftime_timers')
+        .select('game_id, start_time')
+        .eq('sport', activeSport);
+
+      if (error) {
+        console.error('Error fetching halftime start times:', error);
+        return;
+      }
+
+      const newStartTimes = data.reduce((acc: Record<string, number>, timer: { game_id: string; start_time: string }) => {
+        acc[timer.game_id] = new Date(timer.start_time).getTime();
+        return acc;
       }, {});
-    },
-    refetchInterval: 10_000,
-    refetchIntervalInBackground: true,
-  });
+
+      setHalftimeStartTimes(newStartTimes);
+    };
+
+    const interval = setInterval(fetchHalftimeData, 10000); // Poll every 10 seconds
+    fetchHalftimeData();
+
+    return () => clearInterval(interval);
+  }, [activeSport]);
+
+  // Main game data refresh loop
+  useEffect(() => {
+    const intervalId = setInterval(() => fetchGames(false), REFRESH_INTERVAL);
+    return () => clearInterval(intervalId);
+  }, [activeSport]);
 
   const sortedGames = useMemo(() => {
     return [...games].sort((a, b) => {
@@ -219,9 +282,8 @@ const HalfTimer: React.FC<HalfTimerProps> = ({ defaultSport: activeSport = 'nfl'
           <div className="absolute top-4 right-4 flex flex-col items-end gap-2">
             <div className="text-sm text-gray-700 bg-white/70 backdrop-blur-sm px-3 py-1 rounded-full shadow-sm flex items-center gap-2">
               Last Updated: {lastUpdated}
-              {scoreboard.isFetching && <Loader2 className="h-4 w-4 animate-spin text-blue-500" />}
+              {isRefreshing && <Loader2 className="h-4 w-4 animate-spin text-blue-500" />}
             </div>
-            {refreshFailed && <span className="text-xs text-amber-800" role="status">Unable to update</span>}
             <TimeSavedCalculator />
           </div>
         )}
@@ -254,11 +316,9 @@ const HalfTimer: React.FC<HalfTimerProps> = ({ defaultSport: activeSport = 'nfl'
                   </Card>
                 ))}
               </div>
-            ) : unavailable ? (
-              <div className="text-red-600 text-xl p-4 bg-red-100 rounded-lg shadow-md" role="status">
-                <p>Failed to load {activeSport.toUpperCase()} game data. Retrying automatically.</p>
-                <Button className="mt-3" variant="outline" disabled={scoreboard.isFetching}
-                  onClick={() => void scoreboard.refetch({ cancelRefetch: false })}>Try again</Button>
+            ) : error ? (
+              <div className="text-red-600 text-xl p-4 bg-red-100 rounded-lg shadow-md">
+                <p>{error}</p>
               </div>
             ) : (
               <div className={cn(
@@ -267,14 +327,14 @@ const HalfTimer: React.FC<HalfTimerProps> = ({ defaultSport: activeSport = 'nfl'
               )}>
                 {sortedGames.length > 0 ? (
                   sortedGames.map((game, index) => (
-                    <React.Fragment key={`${activeSport}-${game.id}`}>
+                    <React.Fragment key={game.id}>
                       <GameCard
-                        game={refreshFailed && game.possessionId ? { ...game, possessionId: undefined } : game}
+                        game={game}
                         isFavorited={favoriteGameIds.has(game.id)}
                         onToggleFavorite={toggleFavorite}
                         sport={activeSport}
-                        halftimeStartTime={timers.data?.[game.id]}
-                        scoreUpdatedAt={scoreboard.dataUpdatedAt}
+                        halftimeStartTime={halftimeStartTimes[game.id]}
+                        lastUpdated={lastUpdated}
                       />
                       {SHOW_SPONSOR_AD && activeSport === 'nfl' && index === 1 && (
                         <div className="min-[1100px]:hidden my-4">
