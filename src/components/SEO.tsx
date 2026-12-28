@@ -6,10 +6,11 @@ interface SEOProps {
   canonicalUrl?: string;
   type?: "website" | "article";
   noIndex?: boolean;
+  includeSiteName?: boolean;
 }
 
-const SEO = ({ title, description, canonicalUrl, type = "website", noIndex }: SEOProps) => {
-  const fullTitle = title === "HalfTimer" ? title : `${title} | HalfTimer`;
+const SEO = ({ title, description, canonicalUrl, type = "website", noIndex, includeSiteName = true }: SEOProps) => {
+  const fullTitle = !includeSiteName || title === "HalfTimer" ? title : `${title} | HalfTimer`;
 
   return (
     <Helmet>

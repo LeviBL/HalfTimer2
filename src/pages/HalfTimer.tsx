@@ -36,6 +36,7 @@ interface CompetitionData {
   date: string;
   bracketPosition?: number;
   status: {
+    period?: number;
     type: {
       description: string;
       state: "pre" | "in" | "post";
@@ -83,6 +84,7 @@ export interface Game {
   shortName: string;
   date: string;
   status: {
+    period?: number;
     type: {
       description: string;
       state: "pre" | "in" | "post";

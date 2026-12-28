@@ -3,11 +3,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ReactMarkdown from "react-markdown";
 import { blogPosts } from "../src/data/blogPosts";
+import { teamPath, teams } from "../src/data/teams";
 
 const origin = "https://thehalftimer.com";
 const staticRoutes = {
   "/": "HalfTimer",
   "/nba": "HalfTimer",
+  "/teams": "NFL & NBA Teams",
   "/blog": "The Journal",
   "/about": "About The Halftimer",
   "/faq": "FAQ",
@@ -42,6 +44,7 @@ const inspect = (html: string) => {
 };
 
 test("initial HTTP HTML, published article bodies, metadata, sitemap and 404s", async ({ page, request }) => {
+  test.setTimeout(90_000);
   const titles = new Set<string | undefined>();
   const descriptions = new Set<string | null>();
   const documents = new Set<string>();
@@ -73,20 +76,33 @@ test("initial HTTP HTML, published article bodies, metadata, sitemap and 404s", 
   };
 
   let indexLinks: (string | null)[] = [];
+  let directoryLinks: (string | null)[] = [];
   for (const [path, heading] of Object.entries(staticRoutes)) {
     const result = await read(path);
     expect(result.heading, path).toEqual([heading]);
     expect(result.article, path).toEqual([]);
     if (path === "/blog") indexLinks = result.links;
+    if (path === "/teams") directoryLinks = result.links;
     if (path === "/" || path === "/nba") {
       expect(result.body).toContain(`Track live ${path === "/" ? "NFL" : "NBA"} scores`);
       expect(result.body).toContain("Live scores and halftime timers load in the browser.");
       expect(result.links).toContain("/nba");
+      expect(result.links.filter(link => link === "/teams")).toHaveLength(1);
     }
     if (path === "/faq") expect(result.body).toContain("No account is required.");
   }
 
   const expectedUrls = Object.keys(staticRoutes).map(path => origin + path);
+  expect(teams.filter(team => team.league === "nfl")).toHaveLength(32);
+  expect(teams.filter(team => team.league === "nba")).toHaveLength(30);
+  for (const team of teams) {
+    const path = teamPath(team);
+    expectedUrls.push(origin + path);
+    expect(directoryLinks).toContain(path);
+    const result = await read(path);
+    expect(result.heading).toEqual([`${team.name} Game & Halftime Timer`]);
+    expect(result.title).toEqual([`${team.name} Game: Time Left, Score & Halftime Timer`]);
+  }
   for (const post of blogPosts) {
     const path = `/blog/${post.slug}`;
     expectedUrls.push(origin + path);

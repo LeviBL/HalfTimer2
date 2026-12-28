@@ -11,9 +11,10 @@ test("the prerender renderer releases resources without a forced exit", () => {
     import assert from "node:assert/strict";
     let requests = 0;
     globalThis.fetch = () => { requests++; throw new Error("Unexpected build-time fetch"); };
-    const { render } = await import("./dist-ssr/entry-prerender.js");
+    const { render, publishedRoutes } = await import("./dist-ssr/entry-prerender.js");
     assert.match(render("/nfl/0").body, /Loading matchup|Live matchup data loads/);
     assert.match(render("/nba/0").body, /Loading matchup|Live matchup data loads/);
+    for (const { path } of publishedRoutes) render(path);
     assert.equal(requests, 0);
   `], { encoding: "utf8", env: { ...process.env, NODE_ENV: "production" }, timeout: 10_000 });
   expect(result.error).toBeUndefined();

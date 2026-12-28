@@ -44,9 +44,10 @@ interface GameCardProps {
   halftimeStartTime: number | undefined;
   lastUpdated?: string | null;
   detailed?: boolean;
+  secondHalfReceivingTeam?: string | null;
 }
 
-const GameCard: React.FC<GameCardProps> = ({ game, isFavorited, onToggleFavorite, sport, halftimeStartTime, lastUpdated, detailed = false }) => {
+const GameCard: React.FC<GameCardProps> = ({ game, isFavorited, onToggleFavorite, sport, halftimeStartTime, lastUpdated, detailed = false, secondHalfReceivingTeam }) => {
   const [halftimeRemainingSeconds, setHalftimeRemainingSeconds] = useState<number | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -57,7 +58,7 @@ const GameCard: React.FC<GameCardProps> = ({ game, isFavorited, onToggleFavorite
   const isScheduled = game.status.type.state === "pre";
   const isFinal = game.status.type.state === "post";
   const isInProgress = game.status.type.state === "in" && !isHalftime;
-  const receiver = useNflKickoffReceiver(game, sport, isHalftime);
+  const receiver = useNflKickoffReceiver(game, sport, isHalftime && secondHalfReceivingTeam === undefined);
   const showPossession = sport === "nfl" && isInProgress;
 
   useEffect(() => {
@@ -200,6 +201,9 @@ const GameCard: React.FC<GameCardProps> = ({ game, isFavorited, onToggleFavorite
               <p className={cn("text-gray-700", { "text-red-700": isFinal })}>{game.status.type.description}</p>
             )
           )}
+          {secondHalfReceivingTeam && <p className="mt-2 text-base font-semibold text-gray-700">
+            {secondHalfReceivingTeam} gets the ball to start the 2nd half
+          </p>}
           {receiver && <p className={cn("mt-2 font-semibold text-gray-700", detailed ? "text-base" : "text-xs")}>
             {detailed ? receiver.displayName : getTeamName(receiver.displayName)} to receive second-half kickoff.
           </p>}

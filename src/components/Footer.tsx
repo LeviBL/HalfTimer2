@@ -20,6 +20,7 @@ const Footer: React.FC = () => {
 
         <nav className="flex flex-wrap justify-center gap-6 text-sm font-medium text-gray-600">
           <Link to="/" className="hover:text-blue-600 transition-colors">Home</Link>
+          <Link to="/teams" className="hover:text-blue-600 transition-colors">Teams</Link>
           <Link to="/about" className="hover:text-blue-600 transition-colors">About</Link>
           <Link to="/faq" className="hover:text-blue-600 transition-colors">FAQ</Link>
           <Link to="/blog" className="hover:text-blue-600 transition-colors">Blog</Link>

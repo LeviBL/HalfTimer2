@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HelmetProvider } from "react-helmet-async";
@@ -19,10 +19,15 @@ import AuthorPosts from "./pages/AuthorPosts";
 import ScrollToTop from "./components/ScrollToTop";
 import { HalftimeTimersProvider } from "./hooks/use-halftime-timers";
 import GamePage from "./pages/GamePage";
+import TeamPage from "./pages/TeamPage";
+import Teams from "./pages/Teams";
+import { teamPath, teams } from "./data/teams";
 
-export const staticPages = [
+export const staticPages: { path: string; element: ReactElement; title?: string; description?: string; lastModified?: string }[] = [
   { path: "/", element: <HalfTimer defaultSport="nfl" /> },
   { path: "/nba", element: <HalfTimer defaultSport="nba" /> },
+  { path: "/teams", element: <Teams />, title: "NFL & NBA Teams", description: "Browse all NFL and NBA teams for live scores, halftime timers, and upcoming games." },
+  ...teams.map(team => ({ path: teamPath(team), element: <TeamPage key={team.slug} team={team} /> })),
   { path: "/blog", element: <Blog />, title: "The Journal", description: "Explore The Halftimer’s articles on sports timing, analytics, the NFL, the NBA, and the fan experience." },
   { path: "/about", element: <About />, title: "About The Halftimer", description: "Learn why The Halftimer was built and how it helps sports fans keep track of halftime and get back to the game." },
   { path: "/faq", element: <FAQ />, title: "Frequently Asked Questions", description: "Find answers about how The Halftimer works, supported sports, timer accuracy, and using the app on mobile." },
