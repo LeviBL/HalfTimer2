@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 
 const endpoints = { nfl: "football/nfl", nba: "basketball/nba" };
-const ymd = date => date.toISOString().slice(0, 10).replaceAll("-", "");
 
 export async function loadGameRoutes() {
   const fixture = process.env.ESPN_SCOREBOARD_FIXTURE;
@@ -12,8 +11,8 @@ export async function loadGameRoutes() {
     const end = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 4, 1));
     const requests = [];
     for (let month = new Date("2025-01-01"); month < end; month = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 1))) {
-      const last = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0));
-      const dates = `${ymd(month)}-${ymd(last)}`;
+      // ESPN accepts YYYYMM for a full month but rejects explicit date ranges here.
+      const dates = month.toISOString().slice(0, 7).replace("-", "");
       for (const [league, endpoint] of Object.entries(endpoints)) {
         requests.push(async () => {
           const response = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${endpoint}/scoreboard?dates=${dates}&limit=1000`, { signal: AbortSignal.timeout(7000) });
