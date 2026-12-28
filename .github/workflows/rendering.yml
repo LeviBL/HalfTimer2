@@ -17,6 +17,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build production output (120-second deadline)
         run: time timeout --kill-after=5s 120s pnpm run build
+        env:
+          ESPN_SCOREBOARD_FIXTURE: tests/fixtures/game-scoreboards.json
       - run: pnpm add --save-dev --save-exact @playwright/test@1.58.2
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm exec playwright test

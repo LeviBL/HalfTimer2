@@ -2,14 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "cleanUrls": true,
-  "trailingSlash": false,
-  "redirects": [
-    { "source": "/home", "destination": "/", "permanent": true },
-    { "source": "/nfl", "destination": "/", "permanent": true }
-  ],
-  "rewrites": [
-    { "source": "/nfl/:gameId([0-9]+)", "destination": "/nfl-game" },
-    { "source": "/nba/:gameId([0-9]+)", "destination": "/nba-game" }
+  "routes": [
+    { "src": "^/(home|nfl)/?$", "status": 308, "headers": { "Location": "/" } },
+    { "src": "^/(.+)/$", "status": 308, "headers": { "Location": "/$1" } },
+    { "handle": "filesystem" },
+    { "src": "^/$", "dest": "/index.html" },
+    { "src": "^/(.+)$", "dest": "/$1.html", "check": true },
+    { "src": "^/nfl/[0-9]+$", "dest": "/nfl-game.html" },
+    { "src": "^/nba/[0-9]+$", "dest": "/nba-game.html" },
+    { "src": "^/.*$", "dest": "/404.html", "status": 404 }
   ]
 }

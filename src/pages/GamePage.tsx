@@ -20,10 +20,11 @@ function scoreboardDate(date: string) {
 
 const subscribeToStartup = () => () => {};
 
-const GamePage = ({ sport }: { sport: Sport }) => {
+const GamePage = ({ sport, prerenderedMatchup }: { sport: Sport; prerenderedMatchup?: { path: string; name: string } }) => {
   const { gameId = "" } = useParams();
   const location = useLocation();
   const homePath = sport === "nba" ? "/nba" : "/";
+  const publishedName = prerenderedMatchup?.path === location.pathname ? prerenderedMatchup.name : undefined;
   // A reload can retain browser history state that was not present at build time.
   const hydrated = useSyncExternalStore(subscribeToStartup, () => true, () => false);
   const state = hydrated ? location.state as { game?: Game; halftimeStartTime?: number; lastUpdated?: string | null } | null : null;
@@ -61,17 +62,18 @@ const GamePage = ({ sport }: { sport: Sport }) => {
 
   const updatedAt = event ? scoreboard.dataUpdatedAt : summary.dataUpdatedAt;
   const lastUpdated = updatedAt ? new Date(updatedAt).toLocaleTimeString() : seed ? state?.lastUpdated : undefined;
-  const matchupName = game ? `${game.competitors.away.displayName} vs ${game.competitors.home.displayName}` : "Game";
+  const matchupName = game ? `${game.competitors.away.displayName} vs ${game.competitors.home.displayName}` : publishedName;
+  const seoName = publishedName || matchupName;
   // A failed or missing scoreboard response must not leave a stale possession icon.
   const displayGame = game && !event ? { ...game, possessionId: undefined } :
     game && scoreboard.isError ? { ...game, possessionId: undefined } : game;
 
   return (
     <div className="flex min-h-screen flex-col bg-gray-50 text-gray-900">
-      <SEO title={`${matchupName} · ${sport.toUpperCase()} Live Score & Halftime Timer`}
-        description={game ? `Follow ${matchupName} on HalfTimer with live scores and the synchronized halftime countdown.` : `Follow ${sport.toUpperCase()} matchups on HalfTimer with live scores and a synchronized halftime countdown.`}
-        canonicalUrl={game ? `https://thehalftimer.com${gamePath(sport, gameId)}` : undefined}
-        noIndex={!game} />
+      <SEO title={seoName ? `${seoName} Halftime Timer` : `Game · ${sport.toUpperCase()} Live Score & Halftime Timer`}
+        description={seoName ? `Follow ${seoName} on HalfTimer for ${sport.toUpperCase()} live scores and the synchronized halftime countdown.` : `Follow ${sport.toUpperCase()} matchups on HalfTimer with live scores and a synchronized halftime countdown.`}
+        canonicalUrl={seoName ? `https://thehalftimer.com${gamePath(sport, gameId)}` : undefined}
+        noIndex={!seoName} />
       <nav className="flex w-full items-center justify-between px-4 py-3 sm:px-6" aria-label="Game navigation">
         <Button asChild variant="ghost" className="-ml-2 gap-2 font-bold">
           <Link to={homePath}><ArrowLeft className="h-5 w-5" /> Home</Link>
@@ -79,7 +81,7 @@ const GamePage = ({ sport }: { sport: Sport }) => {
         <Link to={homePath} className="text-lg font-extrabold tracking-tight">HalfTimer</Link>
       </nav>
       <main className="mx-auto w-full max-w-3xl flex-1 px-3 pb-8 pt-1 sm:px-6 sm:pt-4">
-        <h1 className={displayGame ? "sr-only" : "mb-2 text-center text-2xl font-bold"}>{displayGame ? matchupName : `${sport.toUpperCase()} Game & Halftime Timer`}</h1>
+        <h1 className={displayGame ? "sr-only" : "mb-2 text-center text-2xl font-bold"}>{displayGame ? matchupName : `${publishedName || `${sport.toUpperCase()} Game`} & Halftime Timer`}</h1>
         {!validId || (!displayGame && summary.isError) ? (
           <div className="rounded-xl border bg-white p-8 text-center">
             <h2 className="mb-2 text-2xl font-bold">Game unavailable</h2>

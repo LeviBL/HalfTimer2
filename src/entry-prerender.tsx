@@ -12,12 +12,13 @@ export const publishedRoutes: { path: string; lastModified?: string }[] = [
   ...[...new Set(blogPosts.map(({ author }) => author))].map(author => ({ path: `/blog/author/${encodeURIComponent(author)}` })),
 ];
 
-export function render(location: string) {
+export function render(location: string, matchup?: string) {
   const context: NonNullable<ComponentProps<typeof HelmetProvider>["context"]> = {};
   const queryClient = new QueryClient();
   try {
     const body = renderToString(
-      <StaticRouter location={location}><App queryClient={queryClient} helmetContext={context} /></StaticRouter>,
+      <StaticRouter location={location}><App queryClient={queryClient} helmetContext={context}
+        prerenderedMatchup={matchup ? { path: location, name: matchup } : undefined} /></StaticRouter>,
     );
     const helmet = context.helmet;
     if (!helmet || !body.includes("<h1")) throw new Error(`Incomplete prerender for ${location}`);

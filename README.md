@@ -1,6 +1,8 @@
 # Live NFL and NBA Halftime Timer
 
-Production uses Vite, React Router and Vercel. The normal Vercel build (`npm run build`) prerenders the published pages into `dist`, including the sitemap and a custom 404. The initial HTML is hydrated by the same React pages. Numeric NFL/NBA matchup URLs serve league-specific placeholders until the browser loads ESPN data; the build never fetches or embeds scores or timers. Unknown paths return the custom HTTP 404. Whether a numeric game ID has data is determined by the live feed in the browser, not by Vercel’s path matching.
+Production uses Vite, React Router and Vercel. The normal Vercel build prerenders published content, matchup names, metadata, the sitemap and a custom 404 into `dist`. It indexes ESPN NFL and NBA games with two named teams from January 2025 through the announced schedule in the next three calendar months. Older or unverified numeric IDs still use the live lookup, but their initial HTML is `noindex`. Scores and countdowns still load in the browser and are never baked into game HTML.
+
+To enable daily refreshes, create a Vercel Deploy Hook for the production branch and save its URL as the GitHub repository Actions secret `VERCEL_DEPLOY_HOOK_URL`. The **Refresh game pages** workflow uses that hook daily at 09:17 UTC. CI uses a local ESPN fixture; production must leave `ESPN_SCOREBOARD_FIXTURE` unset.
 
 Publishing an entry in `src/data/blogPosts.ts` and deploying the change through the existing Vercel project automatically updates the article HTML, Journal, author pages and sitemap. The public site needs no manual sitemap edits. The sitemap uses the policy pages’ recorded revision dates and omits `lastmod` where no modification date is available.
 

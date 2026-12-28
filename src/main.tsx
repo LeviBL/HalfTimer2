@@ -17,7 +17,8 @@ if ('serviceWorker' in navigator) {
 
 const root = document.getElementById("root")!;
 const queryClient = new QueryClient();
-const app = <BrowserRouter><App queryClient={queryClient} /></BrowserRouter>;
+const prerenderedMatchup = root.dataset.matchup ? { path: window.location.pathname, name: root.dataset.matchup } : undefined;
+const app = <BrowserRouter><App queryClient={queryClient} prerenderedMatchup={prerenderedMatchup} /></BrowserRouter>;
 const kind = root.dataset.prerendered;
 if (kind === "page" || (kind === "game" && /^\/(nfl|nba)\/\d+\/?$/.test(window.location.pathname))) {
   hydrateRoot(root, app);

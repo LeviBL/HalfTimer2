@@ -1,0 +1,19 @@
+name: Refresh game pages
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Trigger Vercel production rebuild
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo 'Configure the VERCEL_DEPLOY_HOOK_URL repository secret first.' >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error --output /dev/null --max-time 30 --request POST "$DEPLOY_HOOK_URL"

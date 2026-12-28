@@ -1,0 +1,10 @@
+{
+  "nfl": [{ "id": "499000001", "competitions": [{ "competitors": [
+    { "homeAway": "away", "team": { "shortDisplayName": "Bears" } },
+    { "homeAway": "home", "team": { "shortDisplayName": "Lions" } }
+  ] }] }],
+  "nba": [{ "id": "401000001", "competitions": [{ "competitors": [
+    { "homeAway": "away", "team": { "shortDisplayName": "Visitor" } },
+    { "homeAway": "home", "team": { "shortDisplayName": "Host" } }
+  ] }] }]
+}

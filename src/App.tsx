@@ -31,9 +31,10 @@ export const staticPages = [
   { path: "/terms", element: <TermsOfService />, title: "Terms of Service", description: "Read the terms for using The Halftimer’s live sports information and halftime tracking tools.", lastModified: "2026-04-06" },
 ];
 
-const App = ({ helmetContext, queryClient }: {
+const App = ({ helmetContext, queryClient, prerenderedMatchup }: {
   helmetContext?: ComponentProps<typeof HelmetProvider>["context"];
   queryClient: QueryClient;
+  prerenderedMatchup?: { path: string; name: string };
 }) => {
   return (
     <QueryClientProvider client={queryClient}>
@@ -52,8 +53,8 @@ const App = ({ helmetContext, queryClient }: {
               ))}
               <Route path="/home" element={<Navigate to="/" replace />} />
               <Route path="/nfl" element={<Navigate to="/" replace />} />
-              <Route path="/nfl/:gameId" element={<GamePage sport="nfl" />} />
-              <Route path="/nba/:gameId" element={<GamePage sport="nba" />} />
+              <Route path="/nfl/:gameId" element={<GamePage sport="nfl" prerenderedMatchup={prerenderedMatchup} />} />
+              <Route path="/nba/:gameId" element={<GamePage sport="nba" prerenderedMatchup={prerenderedMatchup} />} />
               <Route path="/blog/:slug" element={<BlogPost />} />
               <Route path="/blog/author/:authorName" element={<AuthorPosts />} />
               <Route path="*" element={<NotFound />} />

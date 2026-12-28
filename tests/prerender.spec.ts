@@ -46,7 +46,7 @@ test("initial HTTP HTML, published article bodies, metadata, sitemap and 404s", 
   const descriptions = new Set<string | null>();
   const documents = new Set<string>();
   type Initial = ReturnType<typeof inspect>;
-  const read = async (path: string, status = 200): Promise<Initial> => {
+  const read = async (path: string, status = 200, indexable = status === 200): Promise<Initial> => {
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(status);
     const html = await response.text();
@@ -59,7 +59,7 @@ test("initial HTTP HTML, published article bodies, metadata, sitemap and 404s", 
     expect(result.description[0], path).toBeTruthy();
     expect(result.links, path).toContain("/blog");
     console.info(`${status} ${path} — ${result.title[0]} — ${result.canonical[0] || "no canonical"} — ${html.length} HTML characters`);
-    if (status === 200 && !/^\/(nba|nfl)\/\d+$/.test(path)) {
+    if (indexable) {
       expect(result.canonical, path).toEqual([origin + path]);
       expect(result.noindex, path).toEqual([]);
       expect(titles.has(result.title[0]), path).toBe(false);
@@ -122,16 +122,27 @@ test("initial HTTP HTML, published article bodies, metadata, sitemap and 404s", 
     expect(result.noindex).toEqual(["noindex"]);
     expect(result.canonical).toEqual([]);
   }
-  for (const league of ["NFL", "NBA"]) {
-    const result = await read(`/${league.toLowerCase()}/401000001`);
-    expect(result.heading).toEqual([`${league} Game & Halftime Timer`]);
-    expect(result.body).toContain("Live matchup data loads in the browser.");
-  }
 
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.status()).toBe(200);
   const locations = Array.from((await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1]);
-  expect(locations.sort()).toEqual(expectedUrls.sort());
+  const isGameUrl = (url: string) => url.startsWith(origin + "/") && /^\/(nfl|nba)\/\d+$/.test(url.slice(origin.length));
+  expect(locations.filter(url => !isGameUrl(url)).sort()).toEqual(expectedUrls.sort());
+  expect(new Set(locations).size).toBe(locations.length);
+  for (const league of ["nfl", "nba"]) {
+    const unknown = `/${league}/999999999999`;
+    const fallback = await read(unknown, 200, false);
+    expect(fallback.noindex).toEqual(["noindex"]);
+    expect(fallback.canonical).toEqual([]);
+    expect(locations).not.toContain(origin + unknown);
+
+    const known = locations.find(url => url.startsWith(`${origin}/${league}/`));
+    expect(known).toBeDefined();
+    const result = await read(known!.slice(origin.length));
+    expect(result.title[0]).toMatch(/.+ vs .+ Halftime Timer/);
+    expect(result.heading[0]).toMatch(/.+ vs .+ & Halftime Timer/);
+    expect(result.body).toContain("Live matchup data loads in the browser.");
+  }
   const robots = await request.get("/robots.txt");
   expect(robots.status()).toBe(200);
   expect(await robots.text()).toContain(`Sitemap: ${origin}/sitemap.xml`);
