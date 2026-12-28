@@ -45,3 +45,38 @@ export async function fetchEspnJson<T>(url: string, signal?: AbortSignal): Promi
   if (!response.ok) throw new Error(`ESPN request failed (${response.status})`);
   return response.json();
 }
+
+export async function fetchScoreboard(sport: Sport, search = "", signal?: AbortSignal) {
+  const primary = new URL(`${ESPN_ENDPOINTS[sport]}/scoreboard${search}`);
+  const alternate = new URL(primary);
+  alternate.hostname = "site.web.api.espn.com";
+
+  async function load(url: URL) {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    if (signal?.aborted) abort();
+    signal?.addEventListener("abort", abort, { once: true });
+    const timeout = setTimeout(abort, 5000);
+    try {
+      const data = await fetchEspnJson<{ events: EventData[] }>(url.href, controller.signal);
+      if (!Array.isArray(data.events)) throw new Error("Invalid ESPN scoreboard response");
+      const events = data.events.filter(event => {
+        const competition = event?.competitions?.[0];
+        return event?.id && (event.status || competition?.status)?.type &&
+          Array.isArray(competition?.competitors) && competition.competitors.every(entry => entry?.team);
+      });
+      if (!events.length && data.events.length) throw new Error("ESPN scoreboard contains no usable games");
+      return { events };
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", abort);
+    }
+  }
+
+  try {
+    return await load(primary);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return load(alternate);
+  }
+}

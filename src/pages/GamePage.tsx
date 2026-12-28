@@ -8,8 +8,8 @@ import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useGameSummary } from "@/hooks/use-game-summary";
-import { ESPN_ENDPOINTS, fetchEspnJson, gamePath, mapEspnEvent, type Sport } from "@/utils/gameData";
-import type { EventData, Game } from "@/pages/HalfTimer";
+import { fetchScoreboard, gamePath, mapEspnEvent, type Sport } from "@/utils/gameData";
+import type { Game } from "@/pages/HalfTimer";
 
 function scoreboardDate(date: string) {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -35,7 +35,7 @@ const GamePage = ({ sport, prerenderedMatchup }: { sport: Sport; prerenderedMatc
   const date = initialGame ? scoreboardDate(initialGame.date) : undefined;
   const scoreboard = useQuery({
     queryKey: ["matchup-scoreboard", sport, date],
-    queryFn: ({ signal }) => fetchEspnJson<{ events: EventData[] }>(`${ESPN_ENDPOINTS[sport]}/scoreboard?dates=${date}&limit=1000`, signal),
+    queryFn: ({ signal }) => fetchScoreboard(sport, `?dates=${date}&limit=1000`, signal),
     enabled: validId && !!date,
     refetchInterval: 20 * 1000,
     staleTime: 20 * 1000,

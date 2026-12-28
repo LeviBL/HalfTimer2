@@ -205,7 +205,9 @@ test("hydrate an article without replacing its content and retain live game inte
     ] }],
   };
   const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, accept-profile" };
-  await page.route(/\/sports\/basketball\/nba\/scoreboard\b/, route => route.fulfill({ headers, json: { events: [game] } }));
+  await page.route(/\/sports\/basketball\/nba\/scoreboard\b/, route => new URL(route.request().url()).hostname === "site.api.espn.com"
+    ? route.fulfill({ headers, status: 503 })
+    : route.fulfill({ headers, json: { events: [game] } }));
   await page.route(/\/sports\/basketball\/nba\/summary\b/, route => route.fulfill({ headers, json: { header: game } }));
   await page.route(/\/rest\/v1\/halftime_timers\b/, route => route.fulfill({ headers, json: [{ game_id: game.id, start_time: start }] }));
   await page.goto("/nba");
