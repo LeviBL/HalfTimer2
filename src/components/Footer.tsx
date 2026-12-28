@@ -22,6 +22,7 @@ const Footer: React.FC = () => {
           <Link to="/" className="hover:text-blue-600 transition-colors">Home</Link>
           <Link to="/about" className="hover:text-blue-600 transition-colors">About</Link>
           <Link to="/teams" className="hover:text-blue-600 transition-colors">Teams</Link>
+          <Link to="/superbowl" className="hover:text-blue-600 transition-colors">Super Bowl</Link>
           <Link to="/faq" className="hover:text-blue-600 transition-colors">FAQ</Link>
           <Link to="/blog" className="hover:text-blue-600 transition-colors">Blog</Link>
           <Link to="/privacy" className="hover:text-blue-600 transition-colors">Privacy Policy</Link>

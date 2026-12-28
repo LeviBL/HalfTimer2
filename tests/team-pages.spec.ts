@@ -27,6 +27,10 @@ test("team URLs render the expanded card and show the NFL receiver only in the f
   await page.goto("/bills");
   await expect(page).toHaveURL(/\/bills$/);
   await expect(page.getByRole("button", { name: "Share game" })).toBeVisible();
+  const welcome = page.getByRole("complementary", { name: "Team welcome" });
+  await expect(welcome).toContainText("Welcome Bills fans!");
+  await welcome.getByRole("button", { name: "Dismiss welcome message" }).click();
+  await expect(welcome).toHaveCount(0);
   const receiver = page.getByText("Chicago Bears gets the ball to start the 2nd half", { exact: true });
   await expect(receiver).toBeVisible();
 

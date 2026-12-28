@@ -1,17 +1,20 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import Footer from "@/components/Footer";
 import GameCard from "@/components/GameCard";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
-import { type Team, teamDescription, teamPath, teamTitle } from "@/data/teams";
+import { type Team, teamDescription, teamNickname, teamPath, teamTitle } from "@/data/teams";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchScoreboard, mapEspnEvent } from "@/utils/gameData";
 import { fetchNextTeamGame, fetchSecondHalfReceiver } from "@/utils/teamGames";
 
 export default function TeamPage({ team }: { team: Team }) {
   const { league, abbreviation, name } = team;
+  const nickname = teamNickname(team);
+  const [showWelcome, setShowWelcome] = useState(true);
   const scoreboard = useQuery({
     queryKey: ["team-scoreboard", league],
     queryFn: ({ signal }) => fetchScoreboard(league, "", signal),
@@ -94,6 +97,14 @@ export default function TeamPage({ team }: { team: Team }) {
           </section>
         )}
         {scoreboard.isError && <p className="mt-3 text-center text-xs text-gray-600">Live score updates are temporarily unavailable.</p>}
+        {showWelcome && (
+          <aside className="mt-4 flex items-start justify-between gap-2 rounded-xl border bg-white py-3 pl-4 pr-2 text-sm leading-relaxed text-gray-700" aria-label="Team welcome">
+            <p className="py-2"><strong>Welcome {nickname} fans!</strong> See {nickname} game time left, live score and halftime countdown. See when the second half starts and when the {nickname} play next.</p>
+            <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label="Dismiss welcome message" onClick={() => setShowWelcome(false)}>
+              <X className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </aside>
+        )}
       </main>
       <Footer />
     </div>

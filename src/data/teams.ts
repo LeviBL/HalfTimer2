@@ -79,7 +79,8 @@ export const teams: Team[] = (["nfl", "nba"] as const).flatMap(league =>
   Object.entries(league === "nfl" ? nfl : nba).map(([slug, [abbreviation, name]]) => ({ slug, league, abbreviation, name })),
 );
 
-export const teamTitle = (team: Team) => `${team.name} Game: Time Left, Score & Halftime Timer`;
+export const teamNickname = (team: Team) => team.name.split(" ").slice(-team.slug.split("-").length).join(" ");
+export const teamTitle = (team: Team) => `${teamNickname(team)} Nation: Score Tracker, Time Left, & Halftime Timer`;
 export const teamDescription = (team: Team) =>
   `Check the ${team.name} score, time left, and halftime countdown. See who the ${team.name} play next and when their next ${team.league.toUpperCase()} game starts.`;
 export const teamPath = (team: Team) => `/${team.slug}`;

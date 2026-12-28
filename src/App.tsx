@@ -21,11 +21,13 @@ import { HalftimeTimersProvider } from "./hooks/use-halftime-timers";
 import GamePage from "./pages/GamePage";
 import TeamPage from "./pages/TeamPage";
 import Teams from "./pages/Teams";
+import SuperBowl from "./pages/SuperBowl";
 import { teamPath, teams } from "./data/teams";
 
 export const staticPages: { path: string; element: ReactElement; title?: string; description?: string; lastModified?: string }[] = [
   { path: "/", element: <HalfTimer defaultSport="nfl" /> },
   { path: "/nba", element: <HalfTimer defaultSport="nba" /> },
+  { path: "/superbowl", element: <SuperBowl /> },
   { path: "/teams", element: <Teams />, title: "NFL & NBA Teams", description: "Browse all NFL and NBA teams for live scores, halftime timers, and upcoming games." },
   ...teams.map(team => ({ path: teamPath(team), element: <TeamPage key={team.slug} team={team} /> })),
   { path: "/blog", element: <Blog />, title: "The Journal", description: "Explore The Halftimer’s articles on sports timing, analytics, the NFL, the NBA, and the fan experience." },

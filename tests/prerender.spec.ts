@@ -3,13 +3,14 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ReactMarkdown from "react-markdown";
 import { blogPosts } from "../src/data/blogPosts";
-import { teamPath, teams } from "../src/data/teams";
+import { teamNickname, teamPath, teams } from "../src/data/teams";
 
 const origin = "https://thehalftimer.com";
 const staticRoutes = {
   "/": "HalfTimer",
   "/nba": "HalfTimer",
   "/teams": "NFL & NBA Teams",
+  "/superbowl": "Super Bowl LXI",
   "/blog": "The Journal",
   "/about": "About The Halftimer",
   "/faq": "FAQ",
@@ -88,8 +89,14 @@ test("initial HTTP HTML, published article bodies, metadata, sitemap and 404s", 
       expect(result.body).toContain("Live scores and halftime timers load in the browser.");
       expect(result.links).toContain("/nba");
       expect(result.links.filter(link => link === "/teams")).toHaveLength(1);
+      expect(result.links).toContain("/superbowl");
     }
     if (path === "/faq") expect(result.body).toContain("No account is required.");
+    if (path === "/superbowl") {
+      expect(result.title).toEqual(["Super Bowl 2027 Countdown & Halftime Timer"]);
+      expect(result.body).toContain("SoFi Stadium · Inglewood, California");
+      expect(result.body).toContain("25 to 30 minutes");
+    }
   }
 
   const expectedUrls = Object.keys(staticRoutes).map(path => origin + path);
@@ -101,7 +108,9 @@ test("initial HTTP HTML, published article bodies, metadata, sitemap and 404s", 
     expect(directoryLinks).toContain(path);
     const result = await read(path);
     expect(result.heading).toEqual([`${team.name} Game & Halftime Timer`]);
-    expect(result.title).toEqual([`${team.name} Game: Time Left, Score & Halftime Timer`]);
+    const nickname = teamNickname(team);
+    expect(result.title).toEqual([`${nickname} Nation: Score Tracker, Time Left, & Halftime Timer`]);
+    expect(result.body).toContain(`Welcome ${nickname} fans! See ${nickname} game time left, live score and halftime countdown. See when the second half starts and when the ${nickname} play next.`);
   }
   for (const post of blogPosts) {
     const path = `/blog/${post.slug}`;
