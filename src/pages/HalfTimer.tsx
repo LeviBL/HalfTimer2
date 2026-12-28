@@ -159,24 +159,33 @@ const HalfTimer: React.FC<HalfTimerProps> = ({ defaultSport = 'nfl' }) => {
     });
   };
 
-  // Fetches live game data from ESPN
+  // Fetches live game data from ESPN, with a server-side fallback for blocked or failed requests.
   const fetchGames = async (initialLoad: boolean = false) => {
     if (initialLoad) setLoading(true);
     else setIsRefreshing(true);
 
     try {
-      const response = await fetch(API_ENDPOINTS[activeSport]);
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-      const data = await response.json();
+      let data: { events: EventData[] };
+      try {
+        const response = await fetch(API_ENDPOINTS[activeSport], { signal: AbortSignal.timeout(6000) });
+        if (!response.ok) throw new Error(`ESPN HTTP ${response.status}`);
+        data = await response.json();
+        if (!Array.isArray(data?.events)) throw new Error("Invalid ESPN scoreboard");
+      } catch {
+        const fallback = await supabase.functions.invoke<{ events: EventData[] }>("live-scoreboard", {
+          body: { sport: activeSport },
+        });
+        if (fallback.error) throw fallback.error;
+        if (!Array.isArray(fallback.data?.events)) throw new Error("Invalid fallback scoreboard");
+        data = fallback.data;
+      }
 
-      const processedGames: Game[] = (data.events || []).map(mapEspnEvent);
-
-      setGames(processedGames);
+      setGames(data.events.map(mapEspnEvent));
       setLastUpdated(new Date().toLocaleTimeString());
       setError(null);
     } catch (err) {
       console.error(`[HalfTimer] Failed to fetch ${activeSport} game data:`, err);
-      setError(`Failed to load ${activeSport.toUpperCase()} game data.`);
+      setError(`${activeSport.toUpperCase()} scores are temporarily unavailable.`);
       setGames([]);
     } finally {
       if (initialLoad) setLoading(false);
@@ -317,8 +326,12 @@ const HalfTimer: React.FC<HalfTimerProps> = ({ defaultSport = 'nfl' }) => {
                 ))}
               </div>
             ) : error ? (
-              <div className="text-red-600 text-xl p-4 bg-red-100 rounded-lg shadow-md">
-                <p>{error}</p>
+              <div className="text-red-700 text-xl p-4 bg-red-100 rounded-lg shadow-md">
+                <p role="status">{error}</p>
+                <button type="button" onClick={() => fetchGames(true)} disabled={isRefreshing}
+                  className="mt-2 text-sm font-semibold underline disabled:opacity-50">
+                  {isRefreshing ? "Retrying…" : "Retry now"}
+                </button>
               </div>
             ) : (
               <div className={cn(
