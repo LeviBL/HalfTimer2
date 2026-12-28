@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import GameCard from "@/components/GameCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
@@ -112,7 +112,6 @@ function readFavorites(sport: 'nfl' | 'nba'): Set<string> {
 }
 
 const HalfTimer: React.FC<HalfTimerProps> = ({ defaultSport: activeSport = 'nfl' }) => {
-  const queryClient = useQueryClient();
   const scoreboard = useQuery({
     ...scoreboardOptions(activeSport),
     refetchInterval: SCORE_REFRESH_INTERVAL,
@@ -123,10 +122,6 @@ const HalfTimer: React.FC<HalfTimerProps> = ({ defaultSport: activeSport = 'nfl'
   const unavailable = useScoreboardUnavailable(refreshFailed, scoreboard.dataUpdatedAt);
   const loading = !scoreboard.data && !unavailable;
   const lastUpdated = scoreboard.dataUpdatedAt ? new Date(scoreboard.dataUpdatedAt).toLocaleTimeString() : null;
-
-  useEffect(() => {
-    void queryClient.prefetchQuery(scoreboardOptions(activeSport === 'nfl' ? 'nba' : 'nfl'));
-  }, [activeSport, queryClient]);
 
   const [favorites, setFavorites] = useState(() => ({ nfl: readFavorites('nfl'), nba: readFavorites('nba') }));
   const favoriteGameIds = favorites[activeSport];
