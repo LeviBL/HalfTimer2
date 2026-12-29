@@ -108,9 +108,10 @@ test("initial HTTP HTML, published article bodies, metadata, sitemap and 404s", 
     expect(directoryLinks).toContain(path);
     const result = await read(path);
     const nickname = teamNickname(team);
-    const title = `${nickname} Nation: Score Tracker, Time Left, & Halftime Timer`;
-    expect(result.heading).toEqual([title]);
-    expect(result.title).toEqual([title]);
+    const subtitle = "Score Tracker, Time Left, & Halftime Timer";
+    expect(result.heading).toEqual([`${nickname} Nation`]);
+    expect(result.title).toEqual([`${nickname} Nation: ${subtitle}`]);
+    expect(result.body).toContain(subtitle);
     expect(result.body).toContain(`Welcome ${nickname} fans! See ${nickname} game time left, live score and halftime countdown. See when the second half starts and when the ${nickname} play next.`);
   }
   for (const post of blogPosts) {

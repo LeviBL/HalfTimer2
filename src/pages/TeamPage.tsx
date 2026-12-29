@@ -73,7 +73,10 @@ export default function TeamPage({ team }: { team: Team }) {
         <Link to={league === "nba" ? "/nba" : "/"} className="text-lg font-extrabold tracking-tight">HalfTimer</Link>
       </nav>
       <main className="mx-auto w-full max-w-3xl flex-1 px-3 pb-8 pt-4 sm:px-6">
-        <h1 className="mb-4 text-center text-2xl font-extrabold sm:text-3xl">{teamTitle(team)}</h1>
+        <header className="mb-4 text-center">
+          <h1 className="text-2xl font-extrabold sm:text-3xl">{nickname} Nation</h1>
+          <p className="mt-1 whitespace-nowrap text-[clamp(0.6875rem,3.6vw,1rem)] text-gray-600">Score Tracker, Time Left, &amp; Halftime Timer</p>
+        </header>
         {game ? (
           <GameCard key={game.id} game={scoreboard.isError ? { ...game, possessionId: undefined } : game}
             sport={league} detailed halftimeStartTime={timer.data ?? undefined}
