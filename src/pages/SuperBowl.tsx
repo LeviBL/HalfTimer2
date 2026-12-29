@@ -42,27 +42,27 @@ export default function SuperBowl() {
         <Link to="/" className="text-lg font-extrabold tracking-tight">HalfTimer</Link>
       </nav>
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 pt-3 sm:px-6">
-        <section aria-labelledby="super-bowl-heading" className="overflow-hidden rounded-xl border-t-4 border-lime-300 bg-slate-950 text-white shadow-lg">
+        <section aria-labelledby="super-bowl-heading" className="overflow-hidden rounded-xl border border-emerald-200 border-t-4 border-t-emerald-500 bg-emerald-50 shadow-sm">
           <div className="px-4 pb-6 pt-8 sm:px-10 sm:pb-8 sm:pt-12">
-            <p className="text-xs font-bold uppercase tracking-[0.24em] text-lime-300">February 14, 2027</p>
+            <p className="text-xs font-bold uppercase tracking-[0.24em] text-emerald-800">February 14, 2027</p>
             <h1 id="super-bowl-heading" className="mt-2 text-4xl font-black uppercase leading-none tracking-tighter sm:text-7xl">Super Bowl LXI</h1>
-            <p className="mt-4 flex items-center gap-2 text-sm text-slate-300 sm:text-base">
-              <MapPin aria-hidden="true" className="h-4 w-4 shrink-0" /> SoFi Stadium · Inglewood, California
+            <p className="mt-4 flex items-center gap-2 text-sm text-slate-700 sm:text-base">
+              <MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-700" /> SoFi Stadium · Inglewood, California
             </p>
             {secondsLeft === 0 ? (
-              <Button asChild className="mt-8 gap-2 bg-lime-300 font-bold text-slate-950 hover:bg-lime-200">
+              <Button asChild className="mt-8 gap-2 bg-emerald-700 font-bold text-white hover:bg-emerald-800">
                 <Link to={gamePath("nfl", gameId)}>Open live game card <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
               </Button>
             ) : (
               <div className="mt-8" role="timer" aria-label="Time until kickoff">
-                <p className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-400">Kickoff countdown</p>
-                <dl className="grid grid-cols-4 divide-x divide-slate-700 rounded-lg bg-slate-900 py-4 text-center sm:py-6">
+                <p className="mb-3 text-xs font-bold uppercase tracking-widest text-emerald-800">Kickoff countdown</p>
+                <dl className="grid grid-cols-4 divide-x divide-emerald-100 rounded-lg border border-emerald-200 bg-white py-4 text-center sm:py-6">
                   {units.map(([label, divisor, cycle]) => {
                     const value = secondsLeft === null ? "–" : String(Math.floor(secondsLeft / divisor) % cycle).padStart(2, "0");
                     return (
                       <div key={label} className="flex min-w-0 flex-col-reverse gap-1">
-                        <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-300 sm:text-xs">{label}</dt>
-                        <dd className="text-2xl font-black tabular-nums leading-none text-lime-300 sm:text-6xl">{value}</dd>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-600 sm:text-xs">{label}</dt>
+                        <dd className="text-2xl font-black tabular-nums leading-none text-emerald-800 sm:text-6xl">{value}</dd>
                       </div>
                     );
                   })}
@@ -70,8 +70,8 @@ export default function SuperBowl() {
               </div>
             )}
           </div>
-          <div className="border-t border-slate-700 px-4 py-4 text-sm text-slate-300 sm:px-10">
-            <p>Kickoff: <time dateTime={kickoff} className="font-semibold text-white">Sunday, February 14, 2027 · 6:30 p.m. ET</time></p>
+          <div className="border-t border-emerald-200 bg-white/60 px-4 py-4 text-sm text-slate-700 sm:px-10">
+            <p>Kickoff: <time dateTime={kickoff} className="font-semibold text-slate-950">Sunday, February 14, 2027 · 6:30 p.m. ET</time></p>
             {localKickoff && <p className="mt-1">Your local time: <time dateTime={kickoff}>{localKickoff}</time></p>}
           </div>
         </section>

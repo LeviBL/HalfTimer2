@@ -89,7 +89,7 @@ test("initial HTTP HTML, published article bodies, metadata, sitemap and 404s", 
       expect(result.body).toContain("Live scores and halftime timers load in the browser.");
       expect(result.links).toContain("/nba");
       expect(result.links.filter(link => link === "/teams")).toHaveLength(1);
-      expect(result.links).toContain("/superbowl");
+      expect(result.links).not.toContain("/superbowl");
     }
     if (path === "/faq") expect(result.body).toContain("No account is required.");
     if (path === "/superbowl") {
@@ -107,9 +107,10 @@ test("initial HTTP HTML, published article bodies, metadata, sitemap and 404s", 
     expectedUrls.push(origin + path);
     expect(directoryLinks).toContain(path);
     const result = await read(path);
-    expect(result.heading).toEqual([`${team.name} Game & Halftime Timer`]);
     const nickname = teamNickname(team);
-    expect(result.title).toEqual([`${nickname} Nation: Score Tracker, Time Left, & Halftime Timer`]);
+    const title = `${nickname} Nation: Score Tracker, Time Left, & Halftime Timer`;
+    expect(result.heading).toEqual([title]);
+    expect(result.title).toEqual([title]);
     expect(result.body).toContain(`Welcome ${nickname} fans! See ${nickname} game time left, live score and halftime countdown. See when the second half starts and when the ${nickname} play next.`);
   }
   for (const post of blogPosts) {

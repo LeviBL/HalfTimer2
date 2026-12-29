@@ -63,6 +63,14 @@ const MobileNavMenu: React.FC = () => {
             Teams
           </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link
+            to="/superbowl"
+            className="block px-3 py-2 text-gray-700 hover:bg-gray-300 hover:text-blue-600 transition-colors duration-200 rounded-md font-medium"
+          >
+            Super Bowl
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator className="bg-gray-200 my-1" />
         <DropdownMenuItem asChild>
           <Link
