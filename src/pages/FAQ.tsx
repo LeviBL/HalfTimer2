@@ -46,6 +46,17 @@ const FAQ: React.FC = () => {
       answer: "The Halftimer is designed to be as accurate as possible based on standard halftime durations and live conditions."
     },
     {
+      question: "Who gets the ball at halftime tonight?",
+      answer: (
+        <div className="space-y-2">
+          <p>It depends on how the game started.</p>
+          <p><strong>NFL:</strong> The team that did not receive the opening kickoff gets the ball to start the second half. If the coin toss winner deferred, that team receives the second-half kickoff. The Halftimer live updates which team gets the ball- so check the home page during gametime.</p>
+          <p><strong>NBA:</strong> The team that did not get first possession off the opening tip gets the ball to start the third quarter.</p>
+          <p>Check The Halftimer to see when the second half is about to start.</p>
+        </div>
+      )
+    },
+    {
       question: "Can I use The Halftimer on mobile?",
       answer: "Yes. The Halftimer is optimized for both desktop and mobile devices, so you can check halftime from anywhere."
     },
